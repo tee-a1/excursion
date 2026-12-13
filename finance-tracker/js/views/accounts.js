@@ -9,6 +9,7 @@ const ACCOUNT_TYPES = [
   { value: "savings", label: "Savings Account", kind: "asset", onBudget: false },
   { value: "cash", label: "Cash", kind: "asset", onBudget: true },
   { value: "credit_card", label: "Credit Card", kind: "liability", onBudget: true },
+  { value: "business", label: "Business Account", kind: "asset", onBudget: false },
   { value: "investment", label: "Investment (e.g. Stocks & Shares ISA)", kind: "asset", onBudget: false },
   { value: "pension", label: "Pension", kind: "asset", onBudget: false },
   { value: "property", label: "Property", kind: "asset", onBudget: false },
