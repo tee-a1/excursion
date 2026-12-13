@@ -113,6 +113,20 @@ function baseState() {
   assert.equal(nw, 1000 - 200 + 10000);
 }
 
+// 6b. A liability flagged excludeFromPrimaryNetWorth (e.g. a student loan)
+// is left out of the headline { primaryOnly: true } figure but still
+// counted in the default/conservative one.
+{
+  const state = baseState();
+  state.accounts.push({ id: "studentloan", name: "Student Loan", kind: "liability", onBudget: false, startingBalance: -5000, startingDate: "2026-01-01", excludeFromPrimaryNetWorth: true });
+  state.transactions.push({ id: "t1", date: "2026-01-05", accountId: "checking", type: "inflow", amount: 1000, categoryId: null });
+  const conservative = computeNetWorth(state, "2026-01-31");
+  const primary = computeNetWorth(state, "2026-01-31", { primaryOnly: true });
+  assert.equal(conservative, 1000 + 10000 - 5000);
+  assert.equal(primary, 1000 + 10000);
+  assert.equal(conservative, primary - 5000);
+}
+
 // 7. Forecast: current balance plus upcoming scheduled item, minus a trend-based projection.
 {
   const state = baseState();

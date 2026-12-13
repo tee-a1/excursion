@@ -56,7 +56,7 @@ class Store {
 
   // ---- Accounts ----
   addAccount(account) {
-    const record = { id: uid("acc"), archived: false, note: "", ...account };
+    const record = { id: uid("acc"), archived: false, note: "", excludeFromPrimaryNetWorth: false, ...account };
     this.state.accounts.push(record);
     this.save();
     return record;

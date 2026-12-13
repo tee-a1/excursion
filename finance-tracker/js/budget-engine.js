@@ -37,14 +37,24 @@ export function computeAllAccountBalances(state, asOfDate = "9999-12-31") {
 // Net worth = sum of every account balance (assets positive, liabilities
 // stored/negative). Includes off-budget accounts (investments, property,
 // pension, loans, mortgage) as well as on-budget cash/credit accounts.
-export function computeNetWorth(state, asOfDate = "9999-12-31") {
+//
+// Some liabilities (typically a student loan) are commonly excluded from a
+// person's everyday "net worth" headline and only shown in a separate,
+// more conservative figure. Pass { primaryOnly: true } to compute that
+// headline figure instead of the full/conservative one.
+function netWorthAccounts(state, { primaryOnly = false } = {}) {
   return state.accounts
     .filter((a) => !a.archived)
+    .filter((a) => !primaryOnly || !a.excludeFromPrimaryNetWorth);
+}
+
+export function computeNetWorth(state, asOfDate = "9999-12-31", opts = {}) {
+  return netWorthAccounts(state, opts)
     .reduce((sum, a) => sum + computeAccountBalance(state, a.id, asOfDate), 0);
 }
 
-export function computeNetWorthBreakdown(state, asOfDate = "9999-12-31") {
-  const accounts = state.accounts.filter((a) => !a.archived);
+export function computeNetWorthBreakdown(state, asOfDate = "9999-12-31", opts = {}) {
+  const accounts = netWorthAccounts(state, opts);
   const assets = accounts.filter((a) => a.kind === "asset");
   const liabilities = accounts.filter((a) => a.kind === "liability");
   const assetTotal = assets.reduce((s, a) => s + computeAccountBalance(state, a.id, asOfDate), 0);
@@ -59,11 +69,11 @@ export function computeNetWorthBreakdown(state, asOfDate = "9999-12-31") {
 }
 
 // Monthly net worth trend across a range of months (inclusive).
-export function computeNetWorthTrend(state, fromMonth, toMonth) {
+export function computeNetWorthTrend(state, fromMonth, toMonth, opts = {}) {
   const points = [];
   let m = fromMonth;
   while (m <= toMonth) {
-    points.push({ month: m, netWorth: computeNetWorth(state, endOfMonth(m)) });
+    points.push({ month: m, netWorth: computeNetWorth(state, endOfMonth(m), opts) });
     m = addMonths(m, 1);
   }
   return points;

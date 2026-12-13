@@ -38,7 +38,7 @@ export function buildSampleState(currentMonth) {
       { id: acc.creditcard, name: "Visa Credit Card", type: "credit_card", kind: "liability", onBudget: true, startingBalance: 0, startingDate: d(twoBack, 1), note: "", archived: false },
       { id: acc.investment, name: "Stocks & Shares ISA", type: "investment", kind: "asset", onBudget: false, startingBalance: 12500, startingDate: d(twoBack, 1), note: "", archived: false },
       { id: acc.pension, name: "Workplace Pension", type: "pension", kind: "asset", onBudget: false, startingBalance: 34000, startingDate: d(twoBack, 1), note: "", archived: false },
-      { id: acc.studentloan, name: "Student Loan (Plan 2)", type: "loan", kind: "liability", onBudget: false, startingBalance: -18500, startingDate: d(twoBack, 1), note: "", archived: false },
+      { id: acc.studentloan, name: "Student Loan (Plan 2)", type: "loan", kind: "liability", onBudget: false, startingBalance: -18500, startingDate: d(twoBack, 1), note: "", archived: false, excludeFromPrimaryNetWorth: true },
     ],
     categoryGroups: [
       { id: grp.professional, name: "Professional", order: 0 },

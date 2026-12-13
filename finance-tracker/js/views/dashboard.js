@@ -36,9 +36,11 @@ export function renderDashboard(container) {
   }
 
   const month = currentMonthKey();
-  const netWorth = computeNetWorth(state);
+  const netWorth = computeNetWorth(state, undefined, { primaryOnly: true });
+  const netWorthConservative = computeNetWorth(state);
+  const hasExcluded = netWorthConservative !== netWorth;
   const trendStart = addMonths(month, -11);
-  const trend = computeNetWorthTrend(state, trendStart, month);
+  const trend = computeNetWorthTrend(state, trendStart, month, { primaryOnly: true });
   const priorNetWorth = trend.length > 1 ? trend[trend.length - 2].netWorth : netWorth;
   const netWorthDelta = netWorth - priorNetWorth;
 
@@ -54,6 +56,7 @@ export function renderDashboard(container) {
         el("span", { class: deltaClass }, `${netWorthDelta >= 0 ? "+" : ""}${formatMoney(netWorthDelta, currency)}`),
         " vs last month",
       ]),
+      hasExcluded ? el("div", { class: "hero-delta" }, `${formatMoney(netWorthConservative, currency)} conservative, including excluded liabilities`) : null,
     ]),
     el("div", { class: "hero-spark" }, lineChart(
       trend.map((p) => ({ label: monthLabel(p.month), value: p.netWorth })),

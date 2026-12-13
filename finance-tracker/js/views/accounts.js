@@ -27,17 +27,20 @@ export function renderAccounts(container) {
     el("button", { class: "btn", onclick: () => openAccountModal(container) }, "+ Add account"),
   ]));
 
-  const breakdown = computeNetWorthBreakdown(state);
+  const breakdown = computeNetWorthBreakdown(state, undefined, { primaryOnly: true });
+  const conservative = computeNetWorthBreakdown(state);
+  const hasExcluded = conservative.netWorth !== breakdown.netWorth;
   container.append(el("div", { class: "grid grid-2" }, [
     el("div", { class: "card stat-tile" }, [
       el("div", { class: "label" }, "Net Worth"),
       el("div", { class: `value ${breakdown.netWorth >= 0 ? "positive" : "negative"}` }, formatMoney(breakdown.netWorth, currency)),
       el("div", { class: "sub" }, `${formatMoney(breakdown.assetTotal, currency)} assets − ${formatMoney(-breakdown.liabilityTotal, currency)} liabilities`),
+      hasExcluded ? el("div", { class: "sub" }, `${formatMoney(conservative.netWorth, currency)} conservative, including excluded liabilities`) : null,
     ]),
     el("div", { class: "card" }, [
       el("h3", { class: "mt-0" }, "Net worth (12 months)"),
       lineChart(
-        computeNetWorthTrend(state, addMonths(currentMonthKey(), -11), currentMonthKey()).map((p) => ({ label: monthLabel(p.month).slice(0, 3), value: p.netWorth })),
+        computeNetWorthTrend(state, addMonths(currentMonthKey(), -11), currentMonthKey(), { primaryOnly: true }).map((p) => ({ label: monthLabel(p.month).slice(0, 3), value: p.netWorth })),
         { currency, height: 140 }
       ),
     ]),
@@ -71,7 +74,11 @@ function accountsTable(state, title, accounts, balances, currency, container) {
     const balance = balances[acc.id] || 0;
     const typeInfo = ACCOUNT_TYPES.find((t) => t.value === acc.type);
     tbody.append(el("tr", {}, [
-      el("td", {}, [acc.name, acc.onBudget ? el("span", { class: "badge-onbudget" }, "on budget") : null]),
+      el("td", {}, [
+        acc.name,
+        acc.onBudget ? el("span", { class: "badge-onbudget" }, "on budget") : null,
+        acc.excludeFromPrimaryNetWorth ? el("span", { class: "badge-onbudget", title: "Excluded from the primary net worth figure" }, "excl. net worth") : null,
+      ]),
       el("td", {}, typeInfo?.label || acc.type),
       el("td", { class: `amount ${balance < 0 ? "negative" : "positive"}` }, formatMoney(balance, currency)),
       el("td", {}, el("div", { class: "row-actions" }, [
@@ -100,11 +107,14 @@ function openAccountModal(container, existing = null) {
   const balanceHint = el("div", { class: "small text-dim" }, "For liabilities, enter the amount owed as a negative number (e.g. -1200).");
   const onBudgetCheckbox = el("input", { type: "checkbox" });
   if (existing ? existing.onBudget : true) onBudgetCheckbox.setAttribute("checked", "checked");
+  const excludeCheckbox = el("input", { type: "checkbox" });
+  if (existing ? existing.excludeFromPrimaryNetWorth : false) excludeCheckbox.setAttribute("checked", "checked");
 
   function syncDefaults() {
     if (isEdit) return;
     const typeInfo = ACCOUNT_TYPES.find((t) => t.value === typeSelect.value);
     onBudgetCheckbox.checked = typeInfo.onBudget;
+    excludeCheckbox.checked = typeInfo.value === "loan";
   }
   typeSelect.addEventListener("change", syncDefaults);
 
@@ -114,6 +124,10 @@ function openAccountModal(container, existing = null) {
     formRow("Starting balance", el("div", {}, [balanceInput, balanceHint])),
     el("div", { class: "form-row" }, [
       el("label", {}, [onBudgetCheckbox, " Track in monthly budget (on-budget)"]),
+    ]),
+    el("div", { class: "form-row" }, [
+      el("label", {}, [excludeCheckbox, " Leave out of the primary Net Worth figure (e.g. Student Loan)"]),
+      el("div", { class: "small text-dim" }, "Still counted in the conservative figure shown alongside it."),
     ]),
   ]);
 
@@ -132,6 +146,7 @@ function openAccountModal(container, existing = null) {
             type: typeSelect.value,
             kind: typeInfo.kind,
             onBudget: onBudgetCheckbox.checked,
+            excludeFromPrimaryNetWorth: excludeCheckbox.checked,
             startingBalance: parseFloat(balanceInput.value) || 0,
             startingDate: existing?.startingDate || new Date().toISOString().slice(0, 10),
           };
